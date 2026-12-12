@@ -1,13 +1,7 @@
 // Peaks2000: use the source commit time in the manifest.
-import kotlin.io.walk
-import kotlin.io.walkTopDown
-
 import java.io.File
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 
 plugins {
-    id("com.gradleup.nmcp")
     `java-library`
     `maven-publish`
     `signing`

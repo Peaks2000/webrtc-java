@@ -1,5 +1,4 @@
 [versions]
-nmcp = "1.4.0"
 cmakePlugin = "0.9.6"
 junit = "5.14.1"
 
@@ -14,6 +13,4 @@ junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform
 junit = ["junit-jupiter-engine", "junit-jupiter-api", "junit-jupiter-params", "junit-platform-launcher"]
 
 [plugins]
-nmcp = { id = "com.gradleup.nmcp", version.ref = "nmcp" }
-nmcp-aggregation = { id = "com.gradleup.nmcp.aggregation", version.ref = "nmcp" }
 cmake = { id = "io.github.tomaki19.gradle-cmake-plugin", version.ref = "cmakePlugin" }
