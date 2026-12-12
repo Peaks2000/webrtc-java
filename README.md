@@ -6,7 +6,11 @@ for NetherNet LAN and Xbox friends. The source history includes SendableMetatype
 [04a3d55](https://github.com/Peaks2000/webrtc-java/commit/04a3d55ca22254a3d508173ac7fa250f44ff2151).
 
 [Builds](https://github.com/Peaks2000/webrtc-java/actions/workflows/webrtc-m152.yml)
-use the [workflow](.github/workflows/webrtc-m152.yml) on the `webrtc/m152` branch.
+use the [workflow](.github/workflows/webrtc-m152.yml) on the `webrtc/m152-universal` branch.
+When Apple Silicon runners are unavailable, [the Mac build](.github/scripts/universal-macos.sh)
+cross-compiles the ARM64 slice and builds an Intel slice on the same Intel Mac. It
+compares JNI exports, verifies the universal library and runs the tests on its
+Intel slice. Testing the ARM64 slice on Apple Silicon requires the `webrtc/m152` workflow.
 Each platform builds the Java wrapper, the [pinned WebRTC checkout](webrtc-jni/gradle.properties)
 and the JNI library on a fresh hosted runner. See [CMake](webrtc-jni/src/main/cpp/dependencies/webrtc/CMakeLists.txt)
 for the source fetch, patches and compiler flags. This fork targets Linux x86-64,
