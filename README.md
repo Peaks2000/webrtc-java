@@ -1,3 +1,41 @@
+# WebRTC M152 for ViaFabricPlusPeaks
+
+This fork builds the data channel library used by [ViaFabricPlusPeaks](https://github.com/Peaks2000/ViaFabricPlusPeaks)
+for NetherNet LAN and Xbox friends. The source history includes SendableMetatype's
+[M152 work](https://github.com/Kas-tle/webrtc-java/pull/4) through
+[04a3d55](https://github.com/Peaks2000/webrtc-java/commit/04a3d55ca22254a3d508173ac7fa250f44ff2151).
+
+[Builds](https://github.com/Peaks2000/webrtc-java/actions/workflows/webrtc-m152.yml)
+use the [workflow](.github/workflows/webrtc-m152.yml) on the `webrtc/m152` branch.
+Each platform builds the Java wrapper, the [pinned WebRTC checkout](webrtc-jni/gradle.properties)
+and the JNI library on a fresh hosted runner. See [CMake](webrtc-jni/src/main/cpp/dependencies/webrtc/CMakeLists.txt)
+for the source fetch, patches and compiler flags. This fork targets Linux x86-64,
+Windows x86-64 and macOS arm64. The Maven Central instructions below describe upstream.
+
+## Verify a build
+
+Choose a successful run and set `RUN` to its numeric ID. With GitHub CLI authenticated, run
+
+```sh
+repo=Peaks2000/webrtc-java
+sha=$(gh run view "$RUN" -R "$repo" --json headSha --jq .headSha)
+gh run download "$RUN" -R "$repo" -D evidence
+for platform in linux-x86_64 macos-aarch64 windows-x86_64; do
+  (cd "evidence/m152-$platform" && sha256sum -c SHA256SUMS) || exit 1
+  for file in "evidence/m152-$platform/"*.jar; do
+    gh attestation verify "$file" -R "$repo" --source-digest "$sha" \
+      --signer-workflow "$repo/.github/workflows/webrtc-m152.yml" || exit 1
+  done
+done
+```
+
+The workflow records the source commits and SHA-256 sums alongside each pair of JARs.
+The signing job runs only after all three test jobs pass. You can also run the same
+verification command on individual JARs saved from the build after the downloads expire.
+Use the exact commit from the build. Separate compilations can have different hashes.
+
+## Upstream documentation
+
 [![Maven Central Version](https://img.shields.io/maven-central/v/dev.kastle.webrtc/webrtc-java?label=Maven%20Central&color=%233fb950)](https://repo1.maven.org/maven2/dev/kastle/webrtc/webrtc-java/)
 
 This is a fork of devopvoid's [webrtc-java](https://github.com/devopvoid/webrtc-java) library, a Java wrapper for the [WebRTC Native API](https://webrtc.github.io/webrtc-org/native-code/native-apis). You can join the [Discord](https://discord.gg/5z4GuSnqmQ) for help with this fork.
