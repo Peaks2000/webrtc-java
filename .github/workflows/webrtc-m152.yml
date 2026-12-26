@@ -15,20 +15,20 @@ jobs:
       matrix:
         include:
           - {platform: linux-x86_64, runner: ubuntu-24.04}
-          - {platform: macos-aarch64, runner: macos-26}
           - {platform: windows-x86_64, runner: windows-2022}
-          # Cross-compile with Visual Studio, then run the DLL on an ARM64 host below.
+          # Test the cross-compiled libraries on native ARM64 runners below.
+          - {platform: linux-aarch64, runner: ubuntu-24.04}
           - {platform: windows-aarch64, runner: windows-2022}
-    env:
+    env: &build-env
       WEBRTC_PLATFORM: ${{ matrix.platform }}
       DEPOT_TOOLS_UPDATE: '0'
       DEPOT_TOOLS_WIN_TOOLCHAIN: '0'
       DEPOT_REV: 6f354aad03b5f78cb9377016f86bf928abbaa80c
       CMAKE_POLICY_VERSION_MINIMUM: '3.13'
-    defaults:
+    defaults: &build-defaults
       run:
         shell: bash
-    steps:
+    steps: &build-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -43,7 +43,7 @@ jobs:
       - if: runner.os == 'Linux'
         uses: ./.github/actions/prepare-linux
         with:
-          platform-arch: x86_64
+          platform-arch: ${{ matrix.platform == 'linux-aarch64' && 'aarch64' || 'x86_64' }}
       - if: runner.os == 'macOS'
         run: |
           brew install python-setuptools
@@ -102,7 +102,7 @@ jobs:
           jar tf evidence/native.jar
           (cd evidence && sha256sum *.jar | tee SHA256SUMS)
       - name: Run upstream Java tests with this JNI build
-        if: matrix.platform != 'windows-aarch64'
+        if: matrix.platform != 'windows-aarch64' && matrix.platform != 'linux-aarch64'
         run: gradle --no-daemon --no-build-cache --console=plain :webrtc:test -PprebuiltJniPath=../evidence/native.jar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -111,10 +111,28 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  test-windows-arm64:
-    name: Test WebRTC on Windows ARM64
+  # ARM runner queues for macOS can be long. Keep the other tests independent.
+  macos:
+    name: Compile and test macos-aarch64
+    strategy:
+      matrix:
+        platform: [macos-aarch64]
+    runs-on: macos-15
+    timeout-minutes: 180
+    env: *build-env
+    defaults: *build-defaults
+    steps: *build-steps
+
+  test-arm64:
+    name: Test WebRTC on ${{ matrix.platform }}
     needs: compile
-    runs-on: windows-11-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: windows-aarch64, runner: windows-11-arm}
+          - {platform: linux-aarch64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -127,9 +145,9 @@ jobs:
           java-version: '17'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: m152-windows-aarch64
+          name: m152-${{ matrix.platform }}
           path: evidence
-      - name: Check the JVM architecture and load the cross-compiled DLL in the Java test suite
+      - name: Check the JVM architecture and load the cross-compiled library in the Java test suite
         shell: bash
         run: |
           set -euo pipefail
@@ -139,7 +157,7 @@ jobs:
 
   attest:
     name: Sign the tested JARs and source records
-    needs: [compile, test-windows-arm64]
+    needs: [compile, macos, test-arm64]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -150,10 +168,10 @@ jobs:
         with:
           pattern: m152-*
           path: evidence
-      - name: Check all four outputs
+      - name: Check all five outputs
         run: |
           set -eu
-          for platform in linux-x86_64 macos-aarch64 windows-x86_64 windows-aarch64; do
+          for platform in linux-x86_64 linux-aarch64 macos-aarch64 windows-x86_64 windows-aarch64; do
             (cd "evidence/m152-$platform" && sha256sum -c SHA256SUMS)
           done
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2

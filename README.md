@@ -9,9 +9,9 @@ for NetherNet LAN and Xbox friends. The source history includes SendableMetatype
 use the [workflow](.github/workflows/webrtc-m152.yml) on the `webrtc/m152` branch.
 Each platform builds the Java wrapper, the [pinned WebRTC checkout](webrtc-jni/gradle.properties)
 and the JNI library on a fresh hosted runner. See [CMake](webrtc-jni/src/main/cpp/dependencies/webrtc/CMakeLists.txt)
-for the source fetch, patches and compiler flags. This fork targets Linux x86-64,
-Windows x86-64, Windows arm64 and macOS arm64. Windows arm64 is cross-compiled on
-Windows x86-64 and tested on a Windows arm64 JVM. The Maven Central instructions below describe upstream.
+for the source fetch, patches and compiler flags. This fork targets Linux and Windows on both x86-64 and
+arm64, plus macOS arm64. Linux and Windows arm64 libraries are cross-compiled on
+x86-64 and tested on native arm64 JVMs. The Maven Central instructions below describe upstream.
 
 ## Verify a build
 
@@ -21,7 +21,7 @@ Choose a successful run and set `RUN` to its numeric ID. With GitHub CLI authent
 repo=Peaks2000/webrtc-java
 sha=$(gh run view "$RUN" -R "$repo" --json headSha --jq .headSha)
 gh run download "$RUN" -R "$repo" -D evidence
-for platform in linux-x86_64 macos-aarch64 windows-x86_64 windows-aarch64; do
+for platform in linux-x86_64 linux-aarch64 macos-aarch64 windows-x86_64 windows-aarch64; do
   (cd "evidence/m152-$platform" && sha256sum -c SHA256SUMS) || exit 1
   for file in "evidence/m152-$platform/"*.jar; do
     gh attestation verify "$file" -R "$repo" --source-digest "$sha" \
@@ -31,7 +31,7 @@ done
 ```
 
 The workflow records the source commits and SHA-256 sums alongside each pair of JARs.
-The signing job runs only after tests for all four platforms pass. You can also run the same
+The signing job runs only after tests for all five platforms pass. You can also run the same
 verification command on individual JARs saved from the build after the downloads expire.
 Use the exact commit from the build. Separate compilations can have different hashes.
 
