@@ -1,12 +1,12 @@
-# WebRTC M152 for ViaFabricPlusPeaks
+# WebRTC M159 for ViaFabricPlusPeaks
 
 This fork builds the data channel library used by [ViaFabricPlusPeaks](https://github.com/Peaks2000/ViaFabricPlusPeaks)
 for NetherNet LAN and Xbox friends. The source history includes SendableMetatype's
 [M152 work](https://github.com/Kas-tle/webrtc-java/pull/4) through
 [04a3d55](https://github.com/Peaks2000/webrtc-java/commit/04a3d55ca22254a3d508173ac7fa250f44ff2151).
 
-[Builds](https://github.com/Peaks2000/webrtc-java/actions/workflows/webrtc-m152.yml)
-use the [workflow](.github/workflows/webrtc-m152.yml) on the `webrtc/m152` branch.
+[Builds](https://github.com/Peaks2000/webrtc-java/actions/workflows/webrtc-m159.yml)
+use the [workflow](.github/workflows/webrtc-m159.yml) on the `webrtc/m159` branch.
 Each platform builds the Java wrapper, the [pinned WebRTC checkout](webrtc-jni/gradle.properties)
 and the JNI library on a fresh hosted runner. See [CMake](webrtc-jni/src/main/cpp/dependencies/webrtc/CMakeLists.txt)
 for the source fetch, patches and compiler flags. This fork targets Linux and Windows on both x86-64 and
@@ -22,10 +22,10 @@ repo=Peaks2000/webrtc-java
 sha=$(gh run view "$RUN" -R "$repo" --json headSha --jq .headSha)
 gh run download "$RUN" -R "$repo" -D evidence
 for platform in linux-x86_64 linux-aarch64 macos-aarch64 windows-x86_64 windows-aarch64; do
-  (cd "evidence/m152-$platform" && sha256sum -c SHA256SUMS) || exit 1
-  for file in "evidence/m152-$platform/"*.jar; do
+  (cd "evidence/m159-$platform" && sha256sum -c SHA256SUMS) || exit 1
+  for file in "evidence/m159-$platform/"*.jar; do
     gh attestation verify "$file" -R "$repo" --source-digest "$sha" \
-      --signer-workflow "$repo/.github/workflows/webrtc-m152.yml" || exit 1
+      --signer-workflow "$repo/.github/workflows/webrtc-m159.yml" || exit 1
   done
 done
 ```

@@ -1,7 +1,7 @@
-name: WebRTC M152 from source
+name: WebRTC M159 from source
 on:
   push:
-    branches: ['webrtc/m152']
+    branches: ['webrtc/m159']
   workflow_dispatch:
 permissions:
   contents: read
@@ -101,12 +101,17 @@ jobs:
           } | tee evidence/sources.txt
           jar tf evidence/native.jar
           (cd evidence && sha256sum *.jar | tee SHA256SUMS)
+      - name: Check the hardening of the built library
+        run: |
+          py=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
+          "$py" .github/scripts/check-hardening.py evidence/native.jar
       - name: Run upstream Java tests with this JNI build
         if: matrix.platform != 'windows-aarch64' && matrix.platform != 'linux-aarch64'
         run: gradle --no-daemon --no-build-cache --console=plain :webrtc:test -PprebuiltJniPath=../evidence/native.jar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: m152-${{ matrix.platform }}
+          name: m159-${{ matrix.platform }}
           path: evidence/
           if-no-files-found: error
           retention-days: 90
@@ -145,7 +150,7 @@ jobs:
           java-version: '17'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: m152-${{ matrix.platform }}
+          name: m159-${{ matrix.platform }}
           path: evidence
       - name: Check the JVM architecture and load the cross-compiled library in the Java test suite
         shell: bash
@@ -166,13 +171,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: m152-*
+          pattern: m159-*
           path: evidence
       - name: Check all five outputs
         run: |
           set -eu
           for platform in linux-x86_64 linux-aarch64 macos-aarch64 windows-x86_64 windows-aarch64; do
-            (cd "evidence/m152-$platform" && sha256sum -c SHA256SUMS)
+            (cd "evidence/m159-$platform" && sha256sum -c SHA256SUMS)
           done
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         id: provenance
