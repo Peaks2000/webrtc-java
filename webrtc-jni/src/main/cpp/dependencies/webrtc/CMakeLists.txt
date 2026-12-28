@@ -242,7 +242,10 @@ if(LINUX)
     sysroot_install()
 endif()
 
-file(GLOB PATCHES "${CMAKE_CURRENT_LIST_DIR}/patches/${SOURCE_TARGET}/*.patch")
+file(GLOB PATCHES
+    "${CMAKE_CURRENT_LIST_DIR}/patches/common/*.patch"
+    "${CMAKE_CURRENT_LIST_DIR}/patches/${SOURCE_TARGET}/*.patch"
+)
 
 if (PATCHES)
     message(STATUS "WebRTC: patch")
