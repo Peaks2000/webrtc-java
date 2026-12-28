@@ -1,4 +1,5 @@
 /*
+ * Modified by Peaks2000 for WebRTC M159.
  * Copyright 2019 Alex Andres
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -93,8 +94,13 @@ class RTCDataChannelTests extends TestBase {
 
 		Thread.sleep(500);
 
-		caller.sendTextMessage("Hello world");
-		callee.sendTextMessage("Hi :)");
+		ByteBuffer direct = ByteBuffer.allocateDirect(16);
+		direct.put("[Hello world]".getBytes(StandardCharsets.UTF_8)).position(1).limit(12);
+		caller.getLocalDataChannel().send(new RTCDataChannelBuffer(direct, false));
+		ByteBuffer heap = ByteBuffer.wrap("[Hi :)]".getBytes(StandardCharsets.UTF_8), 1, 5);
+		callee.getLocalDataChannel().send(new RTCDataChannelBuffer(heap, false));
+		assertEquals(1, direct.position());
+		assertEquals(1, heap.position());
 
 		Thread.sleep(500);
 
@@ -151,13 +157,6 @@ class RTCDataChannelTests extends TestBase {
 
 		List<String> getReceivedTexts() {
 			return receivedTexts;
-		}
-
-		void sendTextMessage(String message) throws Exception {
-			ByteBuffer data = ByteBuffer.wrap(message.getBytes(StandardCharsets.UTF_8));
-			RTCDataChannelBuffer buffer = new RTCDataChannelBuffer(data, false);
-
-			localDataChannel.send(buffer);
 		}
 
 		private void decodeMessage(RTCDataChannelBuffer buffer) {

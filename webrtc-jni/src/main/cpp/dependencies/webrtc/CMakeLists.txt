@@ -265,6 +265,23 @@ if (PATCHES)
     endforeach(PATCH)
 endif()
 
+if(WIN32 AND TARGET_CPU STREQUAL "arm64")
+    # Backport LLVM 1ac17ec2bfdef467dfcd7aabd8c079c83cac4c13 to Clang 24's
+    # generated header. The Windows SDK can include it inside extern "C++".
+    set(ARM_HEADER "${WEBRTC_SRC}/third_party/llvm-build/Release+Asserts/lib/clang/24/include/arm_vector_types.h")
+    file(READ "${ARM_HEADER}" ARM_TYPES)
+    string(REGEX MATCH "__inline__ [^\n]* __arm_set_fpm_lscale[(][^\n]*\n[^\n]* __arm_set_fpm_nscale[(][^\n]*\n[^\n]* __arm_set_fpm_lscale2[(][^\n]*" HELPERS "${ARM_TYPES}")
+    if(NOT HELPERS)
+        message(FATAL_ERROR "Unexpected Clang ARM FPM declarations")
+    endif()
+    set(FIXED_HELPERS "#ifdef __cplusplus\nextern \"C\" {\n#endif\n${HELPERS}\n#ifdef __cplusplus\n}\n#endif")
+    string(FIND "${ARM_TYPES}" "${FIXED_HELPERS}" ALREADY_FIXED)
+    if(ALREADY_FIXED EQUAL -1)
+        string(REPLACE "${HELPERS}" "${FIXED_HELPERS}" ARM_TYPES "${ARM_TYPES}")
+        file(WRITE "${ARM_HEADER}" "${ARM_TYPES}")
+    endif()
+endif()
+
 message(STATUS "WebRTC: generate")
 set(COMPILE_ARGS "target_cpu=\"${TARGET_CPU}\" \
 use_custom_libcxx=${CUSTOM_LIBCXX} \
